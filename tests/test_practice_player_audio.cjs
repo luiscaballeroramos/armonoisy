@@ -689,6 +689,170 @@ test("count-in schedules only the metronome until the melody starts", async () =
   assert.ok(context.sources.every((source) => source.startTime === context.clicks[4].time));
 });
 
+test("all sound, mute, volume-endpoint, and count-in combinations can start and stop", async () => {
+  const note = {
+    pitch: "C5", hole: 4, blow: true, eventIndex: 0, measureNumber: 1,
+    startBeats: 0, durationBeats: 4,
+  };
+  const volumeLevels = [0, 0.35, 1];
+  for (let mask = 0; mask < 16; mask += 1) {
+    for (const countInEnabled of [false, true]) {
+      const h = harness();
+      const ui = controls();
+      const data = {
+        ...config([note]),
+        metronomeEnabled: Boolean(mask & 1),
+        volume: volumeLevels[mask % volumeLevels.length],
+        countInEnabled,
+        melodyEnabled: Boolean(mask & 2),
+        melodyVolume: volumeLevels[Math.floor(mask / 2) % volumeLevels.length],
+        pianoEnabled: Boolean(mask & 4),
+        pianoVolume: volumeLevels[Math.floor(mask / 4) % volumeLevels.length],
+        bassEnabled: Boolean(mask & 8),
+        bassVolume: volumeLevels[Math.floor(mask / 8) % volumeLevels.length],
+      };
+      h.createInstance(ui.parent, data, () => {});
+      await new Promise(setImmediate);
+      assert.equal(ui.buttons.play.disabled, false, `settings ${mask}, count-in ${countInEnabled}`);
+      ui.buttons.play.listeners.click();
+      await new Promise(setImmediate);
+
+      const context = h.contexts[0];
+      assert.equal(context.gains[0].gain.value,
+        data.metronomeEnabled ? data.volume : 0, `metronome gain ${mask}`);
+      assert.equal(context.gains[1].gain.value,
+        data.melodyEnabled ? data.melodyVolume : 0, `melody gain ${mask}`);
+      assert.equal(context.gains[2].gain.value,
+        data.pianoEnabled ? data.pianoVolume : 0, `piano gain ${mask}`);
+      assert.equal(context.gains[3].gain.value,
+        data.bassEnabled ? data.bassVolume * 0.2 : 0, `bass gain ${mask}`);
+
+      const expectedVoices = Number(data.melodyEnabled)
+        + Number(data.pianoEnabled) + Number(data.bassEnabled);
+      if (countInEnabled) {
+        assert.equal(context.clicks.length, 4, `count-in pulses ${mask}`);
+        assert.equal(context.sources.length, 0, `early melody ${mask}`);
+        h.advance(2.06);
+        h.tick();
+        assert.equal(context.sources.length, expectedVoices, `voices after count-in ${mask}`);
+        assert.equal(context.clicks.length, 5, `post-count-in scheduler pulse ${mask}`);
+      } else {
+        assert.equal(context.sources.length, expectedVoices, `voices without count-in ${mask}`);
+        assert.equal(context.clicks.length, 1, `scheduler pulse ${mask}`);
+      }
+
+      ui.buttons.pause.listeners.click();
+      assert.equal(ui.buttons.play.disabled, false, `resume enabled ${mask}`);
+      assert.equal(ui.buttons.pause.disabled, true, `pause disabled ${mask}`);
+      ui.buttons.stop.listeners.click();
+      assert.equal(ui.buttons.stop.disabled, true, `stop disabled ${mask}`);
+    }
+  }
+});
+
+test("enabling and muting each melody track while playing takes effect at the next loop", async () => {
+  const h = harness();
+  const ui = controls();
+  const note = {
+    pitch: "C5", hole: 4, blow: true, eventIndex: 0, measureNumber: 1,
+    startBeats: 0, durationBeats: 4,
+  };
+  let data = {
+    ...config([note]), melodyEnabled: false, pianoEnabled: false, bassEnabled: false,
+  };
+  const instance = h.createInstance(ui.parent, data, () => {});
+  ui.buttons.play.listeners.click();
+  await new Promise(setImmediate);
+  const context = h.contexts[0];
+  assert.equal(context.sources.length, 0);
+
+  const tracks = [
+    ["melodyEnabled", 0],
+    ["pianoEnabled", 7],
+    ["bassEnabled", 12],
+  ];
+  let time = 2.06;
+  const enabled = new Set();
+  for (const [setting, sampleMarker] of tracks) {
+    data = {...data, [setting]: true};
+    instance.update(data);
+    await new Promise(setImmediate);
+    const previousCount = context.sources.length;
+    h.advance(time);
+    h.tick();
+    const nextSources = context.sources.slice(previousCount);
+    assert.ok(nextSources.some((source) => marker(source) === sampleMarker), setting);
+    enabled.add(setting);
+    assert.equal(nextSources.length, enabled.size);
+    time += 2;
+  }
+
+  data = {...data, metronomeEnabled: true, volume: 0};
+  instance.update(data);
+  assert.equal(context.gains[0].gain.value, 0);
+  data = {...data, volume: 1};
+  instance.update(data);
+  assert.equal(context.gains[0].gain.value, 1);
+  data = {...data, metronomeEnabled: false};
+  instance.update(data);
+  assert.equal(context.gains[0].gain.value, 0);
+
+  for (const [setting, sampleMarker] of tracks) {
+    data = {...data, [setting]: false};
+    instance.update(data);
+    const previousCount = context.sources.length;
+    h.advance(time);
+    h.tick();
+    const nextSources = context.sources.slice(previousCount);
+    assert.equal(nextSources.some((source) => marker(source) === sampleMarker), false, setting);
+    enabled.delete(setting);
+    assert.equal(nextSources.length, enabled.size);
+    time += 2;
+  }
+  ui.buttons.stop.listeners.click();
+});
+
+test("pausing during count-in resumes at the loop start without counting in again", async () => {
+  const h = harness();
+  const ui = controls();
+  const note = {
+    pitch: "C5", hole: 4, blow: true, eventIndex: 0, measureNumber: 1,
+    startBeats: 0, durationBeats: 4,
+  };
+  h.createInstance(ui.parent, {
+    ...config([note]), countInEnabled: true, metronomeEnabled: true,
+  }, () => {});
+  await new Promise(setImmediate);
+  ui.buttons.play.listeners.click();
+  await new Promise(setImmediate);
+  const context = h.contexts[0];
+  assert.equal(context.clicks.length, 4);
+  h.advance(1.06);
+  ui.buttons.pause.listeners.click();
+  assert.equal(ui.buttons.pause.disabled, true);
+  assert.equal(context.sources.length, 0);
+
+  ui.buttons.play.listeners.click();
+  await new Promise(setImmediate);
+  h.tick();
+  assert.equal(context.clicks.length, 5);
+  assert.equal(context.sources.length, 1);
+  assert.equal(context.sources[0].startTime, context.clicks[4].time);
+});
+
+test("unsupported meters disable playback without creating audio", async () => {
+  const h = harness();
+  const ui = controls();
+  h.createInstance(ui.parent, {
+    ...config(), meter: "3/4", measures: [3], measureEvents: [[3]],
+  }, () => {});
+  assert.equal(ui.buttons.play.disabled, true);
+  assert.match(ui.status.textContent, /Solo se admite 4\/4/);
+  ui.buttons.play.listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(h.contexts.length, 0);
+});
+
 test("the scheduler preserves pulse timing and accents for 100 three-measure loops", async () => {
   for (const tempo of [60, 120, 83.3]) {
     const h = harness();

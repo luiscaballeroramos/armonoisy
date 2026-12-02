@@ -858,6 +858,51 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(self.app.slider(key="practice_bass_volume").value, 47)
         self.assertEqual(len(self.app.exception), 0)
 
+    def test_notation_settings_cover_each_supported_combination(self) -> None:
+        show_settings(self.app)
+        for score, tabs in ((True, True), (False, True), (True, False)):
+            with self.subTest(score=score, tabs=tabs):
+                current_score = self.app.checkbox(key="practice_score").value
+                current_tabs = self.app.checkbox(key="practice_tabs").value
+                if current_score != score:
+                    self.app.checkbox(key="practice_score").set_value(score).run()
+                if current_tabs != tabs:
+                    self.app.checkbox(key="practice_tabs").set_value(tabs).run()
+                score_control = self.app.checkbox(key="practice_score")
+                tabs_control = self.app.checkbox(key="practice_tabs")
+                self.assertEqual(score_control.value, score)
+                self.assertEqual(tabs_control.value, tabs)
+                self.assertEqual(score_control.disabled, not tabs)
+                self.assertEqual(tabs_control.disabled, not score)
+                self.assertEqual(self.app.session_state["practice_score_saved"], score)
+                self.assertEqual(self.app.session_state["practice_tabs_saved"], tabs)
+                show_practice(self.app)
+                html = next(item.value for item in self.app.get("html") if 'class="practice-score"' in item.value)
+                self.assertEqual('class="staff-image"' in html, score)
+                tab_count = html.count('class="tabs measure-cell')
+                self.assertEqual(tab_count > 0, tabs)
+                show_settings(self.app)
+        if not self.app.checkbox(key="practice_score").value:
+            self.app.checkbox(key="practice_score").check().run()
+        if not self.app.checkbox(key="practice_tabs").value:
+            self.app.checkbox(key="practice_tabs").check().run()
+
+    def test_sound_volume_controls_accept_both_endpoints(self) -> None:
+        show_settings(self.app)
+        volume_keys = (
+            "practice_volume",
+            "practice_melody_volume",
+            "practice_piano_volume",
+            "practice_bass_volume",
+        )
+        for value in (0, 100):
+            with self.subTest(volume=value):
+                for key in volume_keys:
+                    self.app.slider(key=key).set_value(value).run()
+                    self.assertEqual(self.app.session_state[f"{key}_saved"], value)
+                    self.assertEqual(self.app.slider(key=key).value, value)
+        self.assertEqual(len(self.app.exception), 0)
+
     def test_settings_navigation_preserves_values(self) -> None:
         self.set_loop(1, 2)
         show_settings(self.app)
@@ -887,6 +932,7 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(columns[1].toggle[2].key, "practice_melody")
         self.assertEqual(columns[1].slider[1].key, "practice_melody_volume")
         self.assertEqual(columns[1].number_input[0].label, "Aviso (minutos)")
+        self.assertTrue(columns[1].number_input[0].disabled)
         self.assertEqual(len(self.app.expander), 0)
         self.assertFalse(any("Distribución del bloque" in item.value for item in self.app.markdown))
         self.assertEqual(len(self.app.exception), 0)
