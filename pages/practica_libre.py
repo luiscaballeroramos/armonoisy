@@ -81,7 +81,29 @@ SCORE_DIRECTORY = Path(__file__).resolve().parents[1] / "partituras" / "formatea
 SCORE_PATHS = {path.name: path for path in sorted(SCORE_DIRECTORY.glob("*.json"))}
 SCORE_TITLES: dict[str, str] = {}
 SCORE_REVIEWS: dict[str, str] = {}
+SCORE_PLAYBACK_ISSUES: dict[str, str] = {}
 SCORE_ERRORS: dict[str, str] = {}
+
+
+def playback_issue(metadata: dict) -> str | None:
+    meter = metadata.get("timeSignature")
+    if meter != "4/4":
+        return f"requiere 4/4 (tiene {meter or 'compás desconocido'})"
+    measures = metadata.get("measures")
+    if not isinstance(measures, list) or not measures:
+        return "estructura de compases no válida"
+    try:
+        for measure in measures:
+            if not isinstance(measure, dict) or not isinstance(measure.get("events"), list):
+                return "estructura de compases no válida"
+            beats = sum((parse_event(event).beats for event in measure["events"]), Fraction())
+            if beats != 4:
+                return "hay compases que no suman 4 pulsos"
+    except (KeyError, TypeError, ValueError):
+        return "hay eventos no válidos"
+    return None
+
+
 for filename, path in SCORE_PATHS.items():
     try:
         metadata = json.loads(path.read_text(encoding="utf-8"))
@@ -93,6 +115,9 @@ for filename, path in SCORE_PATHS.items():
             raise ValueError("El título o los datos de la fuente no son válidos.")
         SCORE_TITLES[filename] = title
         SCORE_REVIEWS[filename] = source.get("review", "needs-review")
+        issue = playback_issue(metadata)
+        if issue:
+            SCORE_PLAYBACK_ISSUES[filename] = issue
     except (OSError, ValueError, KeyError, TypeError) as exc:
         SCORE_TITLES[filename] = filename
         SCORE_ERRORS[filename] = str(exc)
@@ -127,10 +152,13 @@ def song_label(filename: str) -> str:
     if list(SCORE_TITLES.values()).count(title) > 1:
         title = f"{title} ({filename})"
     if filename in SCORE_ERRORS:
-        return f"{title} · No disponible"
+        return f"{title} · 🔴 No disponible"
+    label = title
     if SCORE_REVIEWS[filename] != "verified":
-        return f"{title} · Pendiente de revisión"
-    return title
+        label += " · Pendiente de revisión"
+    if filename in SCORE_PLAYBACK_ISSUES:
+        label += f" · 🔴 No reproducible: {SCORE_PLAYBACK_ISSUES[filename]}"
+    return label
 
 
 def render_song_selector() -> None:

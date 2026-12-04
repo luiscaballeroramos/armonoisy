@@ -372,7 +372,8 @@ class PracticeTests(unittest.TestCase):
         self.assertTrue(payload["metronomeEnabled"])
         self.assertFalse(self.app.session_state["practice_duration_saved"])
         self.assertIn(
-            "Noche de Paz · Pendiente de revisión",
+            "Noche de Paz · Pendiente de revisión · 🔴 No reproducible: "
+            "requiere 4/4 (tiene 3/4)",
             self.app.selectbox(key="practice_song").options,
         )
         show_settings(self.app)
@@ -386,6 +387,31 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(self.app.slider(key="practice_tempo").value, original["tempoBpm"])
         self.assertEqual(player.call_args.args[0]["songId"], SCORE.name)
         self.assertEqual(len(self.app.exception), 0)
+
+    def test_song_selector_marks_unsupported_meter_as_unplayable(self) -> None:
+        self.assertIn(
+            "Noche de Paz · Pendiente de revisión · 🔴 No reproducible: "
+            "requiere 4/4 (tiene 3/4)",
+            self.app.selectbox(key="practice_song").options,
+        )
+
+    def test_song_selector_marks_incomplete_bars_as_unplayable(self) -> None:
+        other = SCORE.parent / "noche-de-paz.json"
+        original_read_text = Path.read_text
+        data = json.loads(original_read_text(other, encoding="utf-8"))
+        data["timeSignature"] = "4/4"
+
+        def read_text(path: Path, *args, **kwargs):
+            return json.dumps(data) if path == other else original_read_text(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", read_text):
+            self.app.run()
+        self.assertEqual(len(self.app.exception), 0)
+        self.assertIn(
+            "Noche de Paz · Pendiente de revisión · 🔴 No reproducible: "
+            "hay compases que no suman 4 pulsos",
+            self.app.selectbox(key="practice_song").options,
+        )
 
     def test_imported_songs_reach_the_player_as_reviewable_4_4_scores(self) -> None:
         for filename in (
@@ -404,7 +430,12 @@ class PracticeTests(unittest.TestCase):
                 self.assertEqual(payload["measures"], [4] * payload["measureCount"])
                 self.assertTrue(payload["melodyEvents"])
                 title = json.loads((SCORE.parent / filename).read_text(encoding="utf-8"))["title"]
-                self.assertIn(f"{title} · Pendiente de revisión", self.app.selectbox(key="practice_song").options)
+                labels = [
+                    option for option in self.app.selectbox(key="practice_song").options
+                    if option.startswith(f"{title} · Pendiente de revisión")
+                ]
+                self.assertTrue(labels)
+                self.assertNotIn("🔴", labels[0])
 
     def test_invalid_song_does_not_block_returning_to_a_valid_song(self) -> None:
         original_read_text = Path.read_text
@@ -438,7 +469,8 @@ class PracticeTests(unittest.TestCase):
             self.app.run()
             self.assertIn("Stand by Me (stand-by-me.json)", self.app.selectbox(key="practice_song").options)
             self.assertIn(
-                "Stand by Me (noche-de-paz.json) · Pendiente de revisión",
+                "Stand by Me (noche-de-paz.json) · Pendiente de revisión · 🔴 "
+                "No reproducible: requiere 4/4 (tiene 3/4)",
                 self.app.selectbox(key="practice_song").options,
             )
             self.app.selectbox(key="practice_song").set_value(other.name).run()
