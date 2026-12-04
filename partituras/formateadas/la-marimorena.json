@@ -1,0 +1,293 @@
+{
+  "version": 3,
+  "title": "La Marimorena",
+  "source": {
+    "file": "playlist-villancicos-harpvard",
+    "rights": "authorized",
+    "review": "needs-review"
+  },
+  "instrument": {
+    "type": "diatonic-harmonica",
+    "key": "C"
+  },
+  "keySignature": {
+    "fifths": 0,
+    "mode": "major"
+  },
+  "timeSignature": "4/4",
+  "tempoBpm": 100,
+  "reviewNotes": [
+    "Transcription imported from user-provided text; compare notes, rhythm, and tablature with the source before marking verified.",
+    "User confirmed authorization to adapt this source arrangement.",
+    "Source listed in user text: http://www.youtube.com/watch?v=tI178OFUems",
+    "Provisional playback: pitches follow the imported tablature and bends on a standard Richter C harmonica; compare them with the source.",
+    "Imported events were regrouped sequentially into 4/4 without changing their order or durations.",
+    "Original imported pitches by phrase: 1=C6,E6,F6,A6,E6; 2=D6,F6,E6,A6; 3=E6,F6,D6,C6; 4=C6,E6,F6,D6; 5=C6,D6,C6,C6; 6=B5,G5,F5,C5; 7=C5,B5,G5,C6,B5,F5; 8=B5,G5,B5,C6,D6,D6,B5,B5,F5,F5,C5.",
+    "Imported phrase 1: source phrase: Frase 1 - Inicio ligado.",
+    "Imported phrase 1: source technique 'tie-end' needs interpretation; not converted automatically.",
+    "Imported phrase 1: source technique 'tie-start' needs interpretation; not converted automatically.",
+    "Imported phrase 2: source phrase: Frase 1 - Subida y bajada rápida.",
+    "Imported phrase 3: source phrase: Frase 1 - Descenso.",
+    "Imported phrase 4: source phrase: Frase 1 - Ligados rítmicos (x2).",
+    "Imported phrase 4: source technique 'tie-end' needs interpretation; not converted automatically.",
+    "Imported phrase 4: source technique 'tie-start' needs interpretation; not converted automatically.",
+    "Imported phrase 5: source phrase: Frase 1 - Cierre (parte A).",
+    "Imported phrase 6: source phrase: Frase 1 - Cierre (parte B).",
+    "Imported phrase 7: source phrase: Frase 2 - Arranque.",
+    "Imported phrase 7: source technique 'tie-end' needs interpretation; not converted automatically.",
+    "Imported phrase 7: source technique 'tie-start' needs interpretation; not converted automatically.",
+    "Imported phrase 8: source phrase: Frase 2 - Repeticiones y resolución."
+  ],
+  "measures": [
+    {
+      "number": 1,
+      "events": [
+        {
+          "pitch": "G5",
+          "duration": "eighth",
+          "tab": "+6"
+        },
+        {
+          "pitch": "C6",
+          "duration": "eighth",
+          "tab": "+7"
+        },
+        {
+          "pitch": "B5",
+          "duration": "eighth",
+          "tab": "7"
+        },
+        {
+          "pitch": "D6",
+          "duration": "eighth",
+          "tab": "8"
+        },
+        {
+          "pitch": "C6",
+          "duration": "quarter",
+          "tab": "+7"
+        },
+        {
+          "pitch": "A5",
+          "duration": "quarter",
+          "tab": "6"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "events": [
+        {
+          "pitch": "B5",
+          "duration": "quarter",
+          "tab": "7"
+        },
+        {
+          "pitch": "C6",
+          "duration": "quarter",
+          "tab": "+7"
+        },
+        {
+          "pitch": "D6",
+          "duration": "quarter",
+          "tab": "8"
+        },
+        {
+          "pitch": "C6",
+          "duration": "quarter",
+          "tab": "+7"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "events": [
+        {
+          "pitch": "B5",
+          "duration": "quarter",
+          "tab": "7"
+        },
+        {
+          "pitch": "A5",
+          "duration": "quarter",
+          "tab": "6"
+        },
+        {
+          "pitch": "G5",
+          "duration": "quarter",
+          "tab": "+6"
+        },
+        {
+          "pitch": "G5",
+          "duration": "eighth",
+          "tab": "+6"
+        },
+        {
+          "pitch": "C6",
+          "duration": "eighth",
+          "tab": "+7"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "events": [
+        {
+          "pitch": "B5",
+          "duration": "eighth",
+          "tab": "7"
+        },
+        {
+          "pitch": "A5",
+          "duration": "eighth",
+          "tab": "6"
+        },
+        {
+          "pitch": "G5",
+          "duration": "quarter",
+          "tab": "+6"
+        },
+        {
+          "pitch": "A5",
+          "duration": "quarter",
+          "tab": "6"
+        },
+        {
+          "pitch": "G5",
+          "duration": "quarter",
+          "tab": "+6"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "events": [
+        {
+          "pitch": "G5",
+          "duration": "quarter",
+          "tab": "+6"
+        },
+        {
+          "pitch": "F5",
+          "duration": "quarter",
+          "tab": "5"
+        },
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        },
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "events": [
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        },
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        },
+        {
+          "pitch": "F5",
+          "duration": "quarter",
+          "tab": "5"
+        },
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "events": [
+        {
+          "pitch": "G5",
+          "duration": "eighth",
+          "tab": "+6"
+        },
+        {
+          "pitch": "F5",
+          "duration": "eighth",
+          "tab": "5"
+        },
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        },
+        {
+          "pitch": "F5",
+          "duration": "eighth",
+          "tab": "5"
+        },
+        {
+          "pitch": "E5",
+          "duration": "eighth",
+          "tab": "+5"
+        },
+        {
+          "pitch": "F5",
+          "duration": "eighth",
+          "tab": "5"
+        },
+        {
+          "pitch": "G5",
+          "duration": "eighth",
+          "tab": "+6"
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "events": [
+        {
+          "pitch": "A5",
+          "duration": "eighth",
+          "tab": "6"
+        },
+        {
+          "pitch": "A5",
+          "duration": "eighth",
+          "tab": "6"
+        },
+        {
+          "pitch": "F5",
+          "duration": "eighth",
+          "tab": "5"
+        },
+        {
+          "pitch": "F5",
+          "duration": "eighth",
+          "tab": "5"
+        },
+        {
+          "pitch": "D5",
+          "duration": "eighth",
+          "tab": "4"
+        },
+        {
+          "pitch": "D5",
+          "duration": "eighth",
+          "tab": "4"
+        },
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        }
+      ]
+    }
+  ]
+}

@@ -312,8 +312,9 @@ class PracticeTests(unittest.TestCase):
     def test_selected_score_is_loaded_and_rendered(self) -> None:
         show_all_measures(self.app)
         data = json.loads(SCORE.read_text(encoding="utf-8"))
-        header = next(item.value for item in self.app.get("html") if 'class="practice-header"' in item.value)
-        self.assertIn(f'<h3>{data["title"]}</h3>', header)
+        selector = self.app.selectbox(key="practice_song")
+        self.assertEqual(selector.value, SCORE.name)
+        self.assertIn(data["title"], selector.options)
         self.assertEqual(len([b for b in self.app.button if b.key and b.key.startswith("map_measure_")]), len(data["measures"]))
         html = next(item.value for item in self.app.get("html") if 'class="practice-score"' in item.value)
         self.assertEqual(html.count('class="measure-heading measure-cell '), len(data["measures"]))
@@ -351,7 +352,100 @@ class PracticeTests(unittest.TestCase):
         self.assertEqual(len(app.exception), 0)
         self.assertIn("No se pudo cargar la partitura", app.error[0].value)
 
-    def test_tab_shows_only_hole_and_direction_with_matching_backgrounds(self) -> None:
+    def test_changing_song_resets_music_but_preserves_preferences(self) -> None:
+        self.set_loop(4, 7)
+        self.app.slider(key="practice_tempo").set_value(88).run()
+        show_settings(self.app)
+        self.app.toggle(key="practice_metronome").set_value(True).run()
+        self.app.checkbox(key="practice_duration").uncheck().run()
+        show_practice(self.app)
+        other = json.loads((SCORE.parent / "noche-de-paz.json").read_text(encoding="utf-8"))
+        with patch("components.practice_player.render_player") as player:
+            self.app.selectbox(key="practice_song").set_value("noche-de-paz.json").run()
+        self.assertEqual(len(self.app.exception), 0)
+        self.assertEqual(self.app.session_state["practice_loop_bounds"], (1, len(other["measures"])))
+        self.assertEqual(self.app.slider(key="practice_tempo").value, other["tempoBpm"])
+        payload = player.call_args.args[0]
+        self.assertEqual(payload["songId"], "noche-de-paz.json")
+        self.assertEqual(payload["meter"], "3/4")
+        self.assertEqual(payload["measureCount"], len(other["measures"]))
+        self.assertTrue(payload["metronomeEnabled"])
+        self.assertFalse(self.app.session_state["practice_duration_saved"])
+        self.assertIn(
+            "Noche de Paz · Pendiente de revisión",
+            self.app.selectbox(key="practice_song").options,
+        )
+        show_settings(self.app)
+        show_practice(self.app)
+        self.assertEqual(self.app.selectbox(key="practice_song").value, "noche-de-paz.json")
+        self.app.slider(key="practice_tempo").set_value(90).run()
+        with patch("components.practice_player.render_player") as player:
+            self.app.selectbox(key="practice_song").set_value(SCORE.name).run()
+        original = json.loads(SCORE.read_text(encoding="utf-8"))
+        self.assertEqual(self.app.session_state["practice_loop_bounds"], (1, len(original["measures"])))
+        self.assertEqual(self.app.slider(key="practice_tempo").value, original["tempoBpm"])
+        self.assertEqual(player.call_args.args[0]["songId"], SCORE.name)
+        self.assertEqual(len(self.app.exception), 0)
+
+    def test_imported_songs_reach_the_player_as_reviewable_4_4_scores(self) -> None:
+        for filename in (
+            "la-marimorena.json",
+            "fox-chase-base-ritmica-y-acordes.json",
+            "jingle-bells.json",
+            "25-de-diciembre-fum-fum-fum.json",
+        ):
+            with self.subTest(score=filename):
+                with patch("components.practice_player.render_player") as player:
+                    self.app.selectbox(key="practice_song").set_value(filename).run()
+                self.assertEqual(len(self.app.exception), 0)
+                payload = player.call_args.args[0]
+                self.assertEqual(payload["songId"], filename)
+                self.assertEqual(payload["meter"], "4/4")
+                self.assertEqual(payload["measures"], [4] * payload["measureCount"])
+                self.assertTrue(payload["melodyEvents"])
+                title = json.loads((SCORE.parent / filename).read_text(encoding="utf-8"))["title"]
+                self.assertIn(f"{title} · Pendiente de revisión", self.app.selectbox(key="practice_song").options)
+
+    def test_invalid_song_does_not_block_returning_to_a_valid_song(self) -> None:
+        original_read_text = Path.read_text
+        other = SCORE.parent / "noche-de-paz.json"
+
+        def read_text(path: Path, *args, **kwargs):
+            return '{"title":' if path == other else original_read_text(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", read_text):
+            self.app.run()
+            self.assertEqual(len(self.app.error), 0)
+            self.app.selectbox(key="practice_song").set_value(other.name).run()
+            self.assertEqual(len(self.app.exception), 0)
+            self.assertIn("No se pudo cargar la partitura", self.app.error[0].value)
+            self.assertEqual(len(self.app.slider), 0)
+            self.app.selectbox(key="practice_song").set_value(SCORE.name).run()
+        self.assertEqual(len(self.app.exception), 0)
+        self.assertEqual(len(self.app.error), 0)
+        self.assertEqual(self.app.slider(key="practice_tempo").value, 120)
+
+    def test_duplicate_titles_are_distinguished_by_filename(self) -> None:
+        original_read_text = Path.read_text
+        other = SCORE.parent / "noche-de-paz.json"
+        data = json.loads(original_read_text(other, encoding="utf-8"))
+        data["title"] = "Stand by Me"
+
+        def read_text(path: Path, *args, **kwargs):
+            return json.dumps(data) if path == other else original_read_text(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", read_text):
+            self.app.run()
+            self.assertIn("Stand by Me (stand-by-me.json)", self.app.selectbox(key="practice_song").options)
+            self.assertIn(
+                "Stand by Me (noche-de-paz.json) · Pendiente de revisión",
+                self.app.selectbox(key="practice_song").options,
+            )
+            self.app.selectbox(key="practice_song").set_value(other.name).run()
+        self.assertEqual(len(self.app.exception), 0)
+        self.assertEqual(self.app.slider(key="practice_tempo").value, 72)
+
+    def test_tab_shows_bend_depth_with_matching_backgrounds(self) -> None:
         original_read_text = Path.read_text
         data = {
             "version": 3, "title": "Dirección", "instrument": {"key": "C"},
@@ -359,8 +453,9 @@ class PracticeTests(unittest.TestCase):
             "measures": [
                 {"number": 1, "events": [
                     {"pitch": "C5", "tab": "+4", "duration": "quarter"},
-                    {"pitch": "D5", "tab": "4", "duration": "quarter", "bendSemitones": 1},
-                    {"rest": True, "duration": "quarter"},
+                    {"pitch": "Db5", "tab": "4", "duration": "quarter", "bendSemitones": 1},
+                    {"pitch": "A4", "tab": "3", "duration": "eighth", "bendSemitones": 2},
+                    {"rest": True, "duration": "eighth"},
                     {"pitch": "E5", "duration": "quarter"},
                 ]},
                 {"number": 2, "events": [
@@ -380,17 +475,24 @@ class PracticeTests(unittest.TestCase):
         tab_cell = re.search(r'<div class="tabs measure-cell [^"]+" data-measure="1".*?</div>', html, re.DOTALL)
         bg_cell = re.search(r'<div class="measure-background" data-measure="1".*?</div>', html, re.DOTALL)
         assert tab_cell is not None and bg_cell is not None
-        self.assertEqual(re.findall(r'<span class="[^"]+" style="[^"]+">([^<]+)</span>', tab_cell.group()),
-                         ["4↑", "4↓", "—", "—"])
+        self.assertEqual(re.findall(r'<span class="[^"]+" style="[^"]+"[^>]*>([^<]+)</span>', tab_cell.group()),
+                         ["4↑", "4↓", "3↓", "—", "—"])
+        self.assertIn('data-bend="\'"', tab_cell.group())
+        self.assertIn('data-bend="\'\'"', tab_cell.group())
+        self.assertIn('title="Bending de 1 semitono"', tab_cell.group())
+        self.assertIn('title="Bending de 2 semitonos"', tab_cell.group())
+        self.assertIn('aria-label="Agujero 3, aspirar, bending de 2 semitonos"', tab_cell.group())
         self.assertEqual(re.findall(r'<span class="([^"]+)"', bg_cell.group()),
-                         ["blow-0", "draw-1", "rest", "unknown"])
-        show_settings(app)
-        app.checkbox(key="practice_duration").uncheck().run()
-        app.checkbox(key="practice_score").uncheck().run()
-        show_practice(app)
-        html = next(item.value for item in app.get("html") if 'class="practice-score"' in item.value)
+                         ["blow-0", "draw-1", "draw-0", "rest", "unknown"])
+        with patch.object(Path, "read_text", read_text):
+            show_settings(app)
+            app.checkbox(key="practice_duration").uncheck().run()
+            app.checkbox(key="practice_score").uncheck().run()
+            show_practice(app)
+            html = next(item.value for item in app.get("html") if 'class="practice-score"' in item.value)
         self.assertIn(">4↑</span>", html)
         self.assertIn(">4↓</span>", html)
+        self.assertIn('data-bend="\'\'"', html)
         self.assertNotIn("<small>", html)
 
     def test_clef_and_meter_in_separate_signature_cell(self) -> None:
@@ -550,6 +652,110 @@ class PracticeTests(unittest.TestCase):
         self.assertIn('class="practice-signature"', html)
         self.assertIn('class="tabs measure-cell ', html)
         self.assertNotIn('class="staff-image"', html)
+
+    def test_eighth_notes_are_beamed_within_beats_and_flagged_elsewhere(self) -> None:
+        original_read_text = Path.read_text
+        data = {
+            "version": 3, "title": "Corcheas", "instrument": {"key": "C"},
+            "timeSignature": "4/4",
+            "measures": [
+                {"number": 1, "events": [
+                    {"rest": True, "duration": "half"},
+                    {"rest": True, "duration": "quarter"},
+                    {"pitch": "C5", "duration": "eighth"},
+                    {"pitch": "E5", "duration": "eighth"},
+                ]},
+                {"number": 2, "events": [
+                    {"pitch": "C4", "duration": "quarter"},
+                    {"pitch": "E4", "duration": "eighth"},
+                    {"pitch": "F4", "duration": "eighth"},
+                    {"rest": True, "duration": "eighth"},
+                    {"pitch": "G4", "duration": "eighth"},
+                    {"pitch": "C4", "duration": "quarter"},
+                ]},
+                {"number": 3, "events": [
+                    {"rest": True, "duration": "eighth"},
+                    {"pitch": "C5", "duration": "eighth"},
+                    {"pitch": "D5", "duration": "eighth"},
+                    {"rest": True, "duration": "eighth"},
+                    {"rest": True, "duration": "half"},
+                ]},
+                {"number": 4, "events": [
+                    *[
+                        {"pitch": pitch, "duration": "eighth",
+                         "tuplet": {"actual": 3, "normal": 2, "boundary": boundary}}
+                        for pitch, boundary in (("C4", "start"), ("G4", "continue"), ("D4", "stop"))
+                    ],
+                    {"rest": True, "duration": "quarter"},
+                    {"rest": True, "duration": "half"},
+                ]},
+                {"number": 5, "events": [
+                    *[
+                        {"pitch": pitch, "duration": "eighth",
+                         "tuplet": {"actual": 2, "normal": 1, "boundary": boundary}}
+                        for pitch, boundary in (
+                            ("C4", "start"), ("D4", "stop"),
+                            ("E4", "start"), ("F4", "stop"),
+                        )
+                    ],
+                    {"rest": True, "duration": "quarter"},
+                    {"rest": True, "duration": "half"},
+                ]},
+                {"number": 6, "events": [
+                    {"pitch": "C4", "duration": "16th"},
+                    {"pitch": "C5", "duration": "32nd"},
+                    {"pitch": "D4", "duration": "64th"},
+                    {"rest": True, "duration": "64th"},
+                    {"rest": True, "duration": "eighth"},
+                    {"rest": True, "duration": "quarter"},
+                    {"rest": True, "duration": "half"},
+                ]},
+            ],
+        }
+
+        def read_text(path: Path, *args, **kwargs):
+            return json.dumps(data) if path == SCORE else original_read_text(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", read_text):
+            app = AppTest.from_file(str(APP), default_timeout=15).run()
+        self.assertEqual(len(app.exception), 0)
+        html = next(item.value for item in app.get("html") if 'class="practice-score"' in item.value)
+        image = re.search(r'<img class="staff-image" src="data:image/svg\+xml;base64,([^"]+)', html)
+        assert image is not None
+        svg = ElementTree.fromstring(b64decode(image.group(1)))
+        for index, (beams, flags) in enumerate(((1, 0), (1, 1), (0, 2), (1, 0), (2, 0), (0, 9))):
+            measure = next(element for element in svg if element.get("transform") == f"translate({index * 300} 0)")
+            beam_paths = [element for element in measure.iter() if element.get("class") == "beam"]
+            self.assertEqual(len(beam_paths), beams)
+            self.assertEqual(sum(element.get("class") == "flag" for element in measure.iter()), flags)
+            for beam in beam_paths:
+                coordinates = re.match(
+                    r"M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+)", beam.attrib["d"],
+                )
+                assert coordinates is not None
+                first_x, first_y, last_x, last_y = map(float, coordinates.groups())
+                stems = []
+                for element in measure.iter():
+                    if element.get("class") != "stem":
+                        continue
+                    match = re.fullmatch(r"M([\d.]+) ([\d.]+)V([\d.]+)", element.attrib["d"])
+                    assert match is not None
+                    x, note_y, end_y = map(float, match.groups())
+                    if first_x <= x <= last_x:
+                        expected_y = first_y + (last_y - first_y) * (x - first_x) / (last_x - first_x)
+                        self.assertAlmostEqual(end_y, expected_y, delta=0.11)
+                        self.assertGreaterEqual(abs(note_y - end_y), 33.9)
+                        stems.append((note_y, end_y))
+                self.assertEqual(len(stems), 3 if index == 3 else 2)
+                self.assertTrue(all(end > note for note, end in stems) if index == 0
+                                else all(end < note for note, end in stems))
+            if index == 5:
+                stems = [element for element in measure.iter() if element.get("class") == "stem"]
+                flags = [element for element in measure.iter() if element.get("class") == "flag"]
+                for stem, count in zip(stems, (2, 3, 4)):
+                    x = re.match(r"M([\d.]+)", stem.attrib["d"])
+                    assert x is not None
+                    self.assertEqual(sum(flag.attrib["d"].startswith(f"M{x.group(1)} ") for flag in flags), count)
 
     def test_duration_background_can_be_hidden_without_losing_divisions(self) -> None:
         show_settings(self.app)
@@ -940,7 +1146,7 @@ class PracticeTests(unittest.TestCase):
     def test_simplified_header_and_guide(self) -> None:
         self.assertEqual(len(self.app.title), 0)
         header = next(item.value for item in self.app.get("html") if 'class="practice-header"' in item.value)
-        self.assertIn("<h3>Stand by Me</h3>", header)
+        self.assertIn("Stand by Me", self.app.selectbox(key="practice_song").options)
         measure_count = len(json.loads(SCORE.read_text(encoding="utf-8"))["measures"])
         self.assertIn(f"Armónica C · 4/4 · Bucle 1–{measure_count} · Repetición sin límite", header)
         self.set_loop(4, 6)

@@ -16,6 +16,12 @@
 .st-key-practice_screen_toggle button {
     min-height: 2rem; height: 2rem; padding: 0 .65rem; white-space: nowrap;
 }
+.st-key-practice_song {
+    position: fixed; z-index: 1000001; top: .35rem; left: 1rem;
+    width: min(28rem, calc(100vw - 16rem));
+}
+.st-key-practice_song [data-baseweb="select"] > div { min-height: 2rem; }
+.st-key-practice-shell .practice-header[data-song-header] { left: 30rem; }
 .practice-header h3 {
     flex: 0 0 auto; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -178,6 +184,10 @@
     box-shadow: inset 0 1px #e3ebe6;
 }
 .practice-score .tabs > span { position: absolute; top: 50%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; font-size: 1em; font-weight: 600; line-height: 1; }
+.practice-score .tabs > span[data-bend]::after {
+    content: attr(data-bend); position: absolute; left: 100%; top: -.35em;
+    font-size: .7em; line-height: 1;
+}
 .practice-score .tabs > span.active-playback-event {
     z-index: 2; outline: 2px solid #216e5b; outline-offset: 3px;
     border-radius: 2px; background-color: #e7f2eb;
@@ -241,6 +251,9 @@
 .st-key-practice-transport [data-testid="stCaptionContainer"] { color: #647d73; font-size: .75rem; }
 @media (max-height: 500px) {
     .st-key-practice-shell .st-key-practice-settings { padding: 6px; }
+}
+@media (max-width: 900px) {
+    .practice-header[data-song-header] p { display: none; }
 }
 @media (max-width: 500px) {
     .st-key-practice-shell .practice-header { right: 13rem; }

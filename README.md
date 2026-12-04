@@ -19,18 +19,37 @@ requiere credenciales ni servicios externos para ejecutarse.
 
 ## Alcance actual
 
-- Carga [Stand by Me](partituras/formateadas/stand-by-me.json) en formato JSON v3;
-  muestra sus compases, partitura, tablatura y duraciones.
+- El selector de la cabecera permite cambiar entre las partituras JSON de
+  [partituras/formateadas](partituras/formateadas). Empieza con
+  [Stand by Me](partituras/formateadas/stand-by-me.json); muestra compases,
+  partitura, tablatura y duraciones. Cambiar de cancion detiene la reproduccion
+  y la preescucha, reinicia el bucle a toda la cancion y carga su tempo inicial.
+  Conserva las preferencias de sonido y visualizacion. La seleccion se mantiene
+  al entrar y salir de Ajustes, dentro de la sesion.
+  El selector identifica las transcripciones pendientes de revision. Guardar un
+  JSON valido no certifica su exactitud musical ni sus derechos; los compases
+  distintos de 4/4 o con duraciones que no suman cuatro negras no se reproducen.
+  Los errores de carga permiten elegir otra cancion sin recargar la app.
+  La Marimorena, Jingle Bells y 25 de Diciembre son borradores provisionales:
+  sus alturas siguen la tablatura de trabajo y sus eventos se han reagrupado en
+  4/4 para reproducirlos. Una nota de Jingle Bells se ha corregido usando una
+  partitura anterior relacionada; aun falta cotejar melodia, ritmo y tecnicas
+  con las fuentes originales. Fox Chase adapta los tres primeros ejercicios de
+  su partitura de referencia: los acordes aspirados se representan con silencios porque la
+  guia no reproduce notas simultaneas. Tambien requiere revision.
 - Las notas y tablaturas se centran en fondos de anchura proporcional a su
   duracion, que cubren cada compas sin huecos: dentro del bucle, naranjas para
   soplar, azules para aspirar y grises para silencios o notas sin tablatura.
-  Los compases fuera del bucle se muestran en escala de grises. La tablatura muestra solo
-  el numero de agujero y la flecha.
+  Los compases fuera del bucle se muestran en escala de grises. La tablatura
+  muestra el numero de agujero y la flecha. Cada apostrofo indica un semitono de
+  bending (por ejemplo, `3↓''` baja dos semitonos).
   Las cabeceras de compas muestran solo el numero y la linea divisoria;
   el estado del bucle se conserva en los colores y las etiquetas accesibles.
   Los fondos se pueden ocultar desde Visualizacion. Compases, partitura y
   tablatura se desplazan juntos y estan alineados. La partitura se dibuja como una
-  sola secuencia, con ligaduras continuas entre compases. El boton fijo a la
+  sola secuencia, con ligaduras continuas entre compases. Las corcheas contiguas
+  de un mismo pulso se unen con una barra; las aisladas conservan su corchete.
+  El boton fijo a la
   izquierda vuelve al inicio del bucle.
   Desplazar la cinta no modifica
   el bucle. La cinta tambien admite teclado:

@@ -160,6 +160,9 @@ function nearestAccompanimentSample(samples, pitch, transpose) {
 }
 
 function normalizedConfig(data) {
+  if (typeof data.songId !== "string" || !data.songId) {
+    throw new Error("La identidad de la canción no es válida.");
+  }
   const volume = Number(data.volume);
   const melodyVolume = Number(data.melodyVolume);
   const pianoVolume = Number(data.pianoVolume);
@@ -220,6 +223,7 @@ function normalizedConfig(data) {
     return durations;
   });
   return {
+    songId: data.songId,
     tempo: Number(data.tempo),
     startMeasure: Number(data.startMeasure),
     endMeasure: Number(data.endMeasure),
@@ -292,6 +296,7 @@ function createInstance(parentElement, data, setTriggerValue) {
   let activePlaybackEventKey = null;
   let preview = null;
   let destroyed = false;
+  let playbackGeneration = 0;
 
   function positionAt(time) {
     let currentCycle = null;
@@ -1160,6 +1165,7 @@ function createInstance(parentElement, data, setTriggerValue) {
       setStatus("Solo se admite 4/4 con cuatro negras por compás.", true);
       return;
     }
+    const generation = playbackGeneration;
     let resume;
     try {
       resume = resumeContext();
@@ -1168,7 +1174,7 @@ function createInstance(parentElement, data, setTriggerValue) {
       return;
     }
     Promise.resolve(resume).then(() => {
-      if (destroyed) return;
+      if (destroyed || generation !== playbackGeneration) return;
       if (running) {
         setRunningStatus();
         startScheduler();
@@ -1198,6 +1204,7 @@ function createInstance(parentElement, data, setTriggerValue) {
   }
 
   function stop() {
+    playbackGeneration += 1;
     stopPreview();
     stopPlaybackFrame();
     clearPlaybackPosition();
@@ -1241,6 +1248,7 @@ function createInstance(parentElement, data, setTriggerValue) {
 
   function update(data) {
     const next = normalizedConfig(data);
+    const songChanged = next.songId !== requested.songId;
     const melodyConfigChanged = next.melodyEnabled !== requested.melodyEnabled
       || JSON.stringify(next.melodyEvents) !== JSON.stringify(requested.melodyEvents);
     const accompanimentChanged = Object.keys(accompaniment).some(
@@ -1283,6 +1291,7 @@ function createInstance(parentElement, data, setTriggerValue) {
     }
     if (!next.melodyEnabled && !next.pianoEnabled && !next.bassEnabled) cancelGuideChanges();
     requested = next;
+    if (songChanged) stop();
     if (soundChanged) {
       updateMasterGain();
       updateMelodyGain();

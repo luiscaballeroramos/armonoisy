@@ -111,12 +111,14 @@ function harness({failedFile = null, delayedFile = null} = {}) {
     }
     createOscillator() {
       const context = this;
+      let click;
       return {
         frequency: fakeParam(), connect() {}, addEventListener() {},
         start(time) {
-          context.clicks.push({time, scheduledAt: context.currentTime, frequency: this.frequency.value});
+          click = {time, scheduledAt: context.currentTime, frequency: this.frequency.value, stopTimes: []};
+          context.clicks.push(click);
         },
-        stop() {},
+        stop(time) { click.stopTimes.push(time); },
       };
     }
     addEventListener() {}
@@ -193,6 +195,7 @@ function controls() {
 
 function config(melodyEvents = []) {
   return {
+    songId: "test-score",
     tempo: 120, startMeasure: 1, endMeasure: 1, measureCount: 1, meter: "4/4",
     measures: [4], measureEvents: [[4]], metronomeEnabled: false, volume: 0.75,
     countInEnabled: false, melodyEnabled: melodyEvents.length > 0, melodyVolume: 0.6,
@@ -418,6 +421,72 @@ test("pausing playback also stops the preview and clears its highlight", async (
   assert.equal(h.guide.holes.filter((hole) => hole.classes.has("active")).length, 0);
   h.advance(previewSources[0].startTime + 5);
   assert.equal(h.guide.holes.filter((hole) => hole.classes.has("active")).length, 0);
+});
+
+test("changing song stops playback, count-in, paused position, and preview before starting fresh", async () => {
+  for (const mode of ["playing", "paused", "count-in", "preview"]) {
+    const h = harness();
+    const ui = controls();
+    const event = {
+      pitch: "C5", hole: 4, blow: true, eventIndex: 0, measureNumber: 1,
+      startBeats: 0, durationBeats: 4,
+    };
+    const data = {
+      ...config([event]), metronomeEnabled: true, pianoEnabled: true, bassEnabled: true,
+      countInEnabled: mode === "count-in",
+    };
+    const instance = h.createInstance(ui.parent, data, () => {});
+    await new Promise(setImmediate);
+    ui.buttons.play.listeners.click();
+    await new Promise(setImmediate);
+    const context = h.contexts[0];
+    h.advance(0.7);
+    h.tick();
+    if (mode === "paused") ui.buttons.pause.listeners.click();
+    if (mode === "preview") await ui.buttons.preview.listeners.click();
+    const oldSources = context.sources.slice();
+    const oldClicks = context.clicks.slice();
+    instance.update({...data, songId: "another-score", countInEnabled: false});
+    assert.equal(ui.buttons.stop.disabled, true, mode);
+    assert.equal(ui.buttons.pause.disabled, true, mode);
+    assert.equal(ui.buttons.play.disabled, false, mode);
+    assert.ok(oldSources.every((source) => source.stopTimes.length >= 2), mode);
+    assert.ok(oldClicks.every((click) => click.stopTimes.length >= 2), mode);
+    assert.equal(h.guide.holes.filter((hole) => hole.classes.has("active")).length, 0, mode);
+    assert.throws(() => h.tick(), /scheduler is not running/, mode);
+    h.advance(1);
+    assert.equal(context.sources.length, oldSources.length, mode);
+    ui.buttons.play.listeners.click();
+    await new Promise(setImmediate);
+    const newSources = context.sources.slice(oldSources.length);
+    assert.equal(newSources.length, 3, mode);
+    assert.ok(newSources.every((source) => Math.abs(source.startTime - 1.05) < 1e-8), mode);
+    instance.destroy();
+  }
+});
+
+test("changing song cancels a Play still awaiting AudioContext resume", async () => {
+  const h = harness();
+  const ui = controls();
+  const data = config([{
+    pitch: "C5", hole: 4, blow: true, eventIndex: 0, measureNumber: 1,
+    startBeats: 0, durationBeats: 4,
+  }]);
+  const instance = h.createInstance(ui.parent, data, () => {});
+  await new Promise(setImmediate);
+  const context = h.contexts[0];
+  context.state = "suspended";
+  let release;
+  context.resume = () => new Promise((resolve) => { release = resolve; });
+  ui.buttons.play.listeners.click();
+  instance.update({...data, songId: "another-score"});
+  context.state = "running";
+  release();
+  await new Promise(setImmediate);
+  assert.equal(context.sources.length, 0);
+  assert.equal(ui.buttons.stop.disabled, true);
+  assert.equal(ui.buttons.play.disabled, false);
+  instance.destroy();
 });
 
 test("a missing draw sample is reported and the next load can retry", async () => {

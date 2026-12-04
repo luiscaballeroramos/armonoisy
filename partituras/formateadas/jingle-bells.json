@@ -1,0 +1,231 @@
+{
+  "version": 3,
+  "title": "Jingle Bells",
+  "source": {
+    "file": "playlist-villancicos-harpvard",
+    "rights": "authorized",
+    "review": "needs-review"
+  },
+  "instrument": {
+    "type": "diatonic-harmonica",
+    "key": "C"
+  },
+  "keySignature": {
+    "fifths": 0,
+    "mode": "major"
+  },
+  "timeSignature": "4/4",
+  "tempoBpm": 100,
+  "reviewNotes": [
+    "Transcription imported from user-provided text; compare notes, rhythm, and tablature with the source before marking verified.",
+    "User confirmed authorization to adapt this source arrangement.",
+    "Source listed in user text: http://www.youtube.com/watch?v=sPWrSyihxEk",
+    "Provisional playback: pitches follow the working tablature and bends on a standard Richter C harmonica; compare them with the source.",
+    "Phrase 2: imported G5/tab 4 was inconsistent; changed to G4/tab 2 as in the opening of a related Harpvard score (https://harpvard.com/wp-content/uploads/2016/12/jingle-bells-scaled-1.jpg). This has not been verified against the linked video.",
+    "Imported events were regrouped sequentially into 4/4 without changing their order or durations. A final 3-beat rest is padding, not source evidence.",
+    "Original imported pitches by phrase: 1=D5,D5,D5; 2=B5,A5,G5,D5; 3=E5,E5,E5; 4=C5,B5,A5,F5; 5=F5,F5,G5,F5,B5,A5,B5; 6=B5,B5,F5,G5; 7=A5,B5,C5,B5.",
+    "Imported phrase 1: source phrase: Estribillo - Parte 1A.",
+    "Imported phrase 2: source phrase: Estribillo - Parte 1B.",
+    "Imported phrase 3: source phrase: Estribillo - Parte 2A.",
+    "Imported phrase 4: source phrase: Estribillo - Parte 2B.",
+    "Imported phrase 5: source phrase: Estribillo - Parte 3.",
+    "Imported phrase 6: source phrase: Verso - Frase inicial.",
+    "Imported phrase 7: source phrase: Verso - Resolución con bending.",
+    "Imported phrase 7: source technique 'bend-release' needs interpretation; not converted automatically."
+  ],
+  "measures": [
+    {
+      "number": 1,
+      "events": [
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        },
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        },
+        {
+          "pitch": "D4",
+          "duration": "half",
+          "tab": "1"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "events": [
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "pitch": "A4",
+          "duration": "quarter",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "G4",
+          "duration": "quarter",
+          "tab": "2"
+        },
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "events": [
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        },
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        },
+        {
+          "pitch": "E5",
+          "duration": "half",
+          "tab": "+5"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "events": [
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        },
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "pitch": "A4",
+          "duration": "quarter",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "events": [
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        },
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        },
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        },
+        {
+          "pitch": "D5",
+          "duration": "eighth",
+          "tab": "4"
+        },
+        {
+          "pitch": "B4",
+          "duration": "eighth",
+          "tab": "3"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "events": [
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "B4",
+          "duration": "eighth",
+          "tab": "3"
+        },
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "pitch": "D5",
+          "duration": "quarter",
+          "tab": "4"
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "events": [
+        {
+          "pitch": "E5",
+          "duration": "quarter",
+          "tab": "+5"
+        },
+        {
+          "pitch": "A4",
+          "duration": "quarter",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "events": [
+        {
+          "pitch": "B4",
+          "duration": "quarter",
+          "tab": "3"
+        },
+        {
+          "rest": true,
+          "duration": "dotted-half"
+        }
+      ]
+    }
+  ]
+}

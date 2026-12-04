@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "title": "Fox Chase (base rítmica sin acordes)",
+  "source": {
+    "file": "https://harpvard.com/wp-content/uploads/2026/11/EJERCICICOS-FOX-CHASE-2.png",
+    "rights": "authorized",
+    "review": "needs-review"
+  },
+  "instrument": {
+    "type": "diatonic-harmonica",
+    "key": "C"
+  },
+  "keySignature": {
+    "fifths": 0,
+    "mode": "major"
+  },
+  "timeSignature": "4/4",
+  "tempoBpm": 100,
+  "reviewNotes": [
+    "User confirmed authorization to adapt this source arrangement.",
+    "Source listed in user text: http://www.youtube.com/watch?v=h_AfUnmkhRg",
+    "First three exercises adapted from the source image; this is not the complete Fox Chase.",
+    "Exercise 2: the four eighth-note draw chords on holes 1-2-3 are represented by rests because simultaneous notes are not supported.",
+    "Imported draft before source comparison: quarter-note phrases G5/+5 F5/4 E5/+5 F5/4 and G5/+5 F5/4 E5/+5 plus a chord; eighth-note phrase G5/+5 F#5/3-bend-2 F5/4 E5/+5.",
+    "Compare the adaptation and omitted chords with the source before marking verified."
+  ],
+  "measures": [
+    {
+      "number": 1,
+      "events": [
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "E4", "duration": "eighth", "tab": "+2" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "E4", "duration": "eighth", "tab": "+2" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" }
+      ]
+    },
+    {
+      "number": 2,
+      "events": [
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "rest": true, "duration": "eighth" },
+        { "pitch": "E4", "duration": "eighth", "tab": "+2" },
+        { "rest": true, "duration": "eighth" },
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "rest": true, "duration": "eighth" },
+        { "pitch": "E4", "duration": "eighth", "tab": "+2" },
+        { "rest": true, "duration": "eighth" }
+      ],
+      "chord": "Draw holes 1-2-3 (D4-G4-B4), eighth notes on the offbeats; not played."
+    },
+    {
+      "number": 3,
+      "events": [
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "E4", "duration": "eighth", "tab": "+2" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "G4", "duration": "eighth", "tab": "+3" },
+        { "pitch": "G4", "duration": "eighth", "tab": "2" },
+        { "pitch": "G4", "duration": "16th", "tab": "+3" },
+        { "pitch": "A4", "duration": "16th", "tab": "3", "bendSemitones": 2 },
+        { "pitch": "G4", "duration": "16th", "tab": "2" },
+        { "pitch": "E4", "duration": "16th", "tab": "+2" }
+      ]
+    }
+  ]
+}

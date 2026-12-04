@@ -77,11 +77,77 @@ def load_score(path: Path) -> tuple[str, str, str, tuple[tuple[Event, ...], ...]
     return title, instrument, meter, tuple(measures), tempo
 
 
-try:
-    TITLE, INSTRUMENT, METER, MEASURES, SCORE_TEMPO = load_score(
-        Path(__file__).resolve().parents[1] / "partituras" / "formateadas" / "stand-by-me.json"
+SCORE_DIRECTORY = Path(__file__).resolve().parents[1] / "partituras" / "formateadas"
+SCORE_PATHS = {path.name: path for path in sorted(SCORE_DIRECTORY.glob("*.json"))}
+SCORE_TITLES: dict[str, str] = {}
+SCORE_REVIEWS: dict[str, str] = {}
+SCORE_ERRORS: dict[str, str] = {}
+for filename, path in SCORE_PATHS.items():
+    try:
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(metadata, dict):
+            raise ValueError("La partitura debe contener un objeto JSON.")
+        title = metadata["title"]
+        source = metadata.get("source", {})
+        if not isinstance(title, str) or not title.strip() or not isinstance(source, dict):
+            raise ValueError("El título o los datos de la fuente no son válidos.")
+        SCORE_TITLES[filename] = title
+        SCORE_REVIEWS[filename] = source.get("review", "needs-review")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        SCORE_TITLES[filename] = filename
+        SCORE_ERRORS[filename] = str(exc)
+
+if not SCORE_PATHS:
+    st.error("No hay partituras JSON disponibles en partituras/formateadas.")
+    st.stop()
+
+if "practice_song_saved" not in st.session_state:
+    st.session_state.practice_song_saved = (
+        "stand-by-me.json" if "stand-by-me.json" in SCORE_PATHS else next(iter(SCORE_PATHS))
     )
+SELECTED_SONG = st.session_state.practice_song_saved
+st.session_state.practice_song = SELECTED_SONG
+if SELECTED_SONG not in SCORE_PATHS:
+    SCORE_TITLES[SELECTED_SONG] = SELECTED_SONG
+    SCORE_ERRORS[SELECTED_SONG] = "El archivo seleccionado ya no está disponible."
+
+
+def select_song() -> None:
+    st.session_state.practice_song_saved = st.session_state.practice_song
+    for key in (
+        "practice_loop", "practice_loop_bounds", "practice_tempo",
+        "practice_tempo_saved", "practice_tempo_precision",
+        "practice_tempo_choice", "practice_tempo_confirmed_source",
+    ):
+        st.session_state.pop(key, None)
+
+
+def song_label(filename: str) -> str:
+    title = SCORE_TITLES[filename]
+    if list(SCORE_TITLES.values()).count(title) > 1:
+        title = f"{title} ({filename})"
+    if filename in SCORE_ERRORS:
+        return f"{title} · No disponible"
+    if SCORE_REVIEWS[filename] != "verified":
+        return f"{title} · Pendiente de revisión"
+    return title
+
+
+def render_song_selector() -> None:
+    st.selectbox(
+        "Canción", options=list(SCORE_TITLES), format_func=song_label,
+        key="practice_song", on_change=select_song, label_visibility="collapsed",
+        help="Cambiar detiene la reproducción y reinicia el bucle y el tempo. "
+        "Las canciones pendientes de revisión requieren comprobar notas, ritmos y tablatura.",
+    )
+
+
+try:
+    if SELECTED_SONG in SCORE_ERRORS:
+        raise ValueError(SCORE_ERRORS[SELECTED_SONG])
+    TITLE, INSTRUMENT, METER, MEASURES, SCORE_TEMPO = load_score(SCORE_PATHS[SELECTED_SONG])
 except (OSError, ValueError, KeyError, TypeError) as exc:
+    render_song_selector()
     st.error(f"No se pudo cargar la partitura: {exc}")
     st.stop()
 
@@ -217,6 +283,59 @@ def event_timing(events: tuple[Event, ...]) -> tuple[tuple[float, float], ...]:
 def score_measure(events: tuple[Event, ...]) -> str:
     glyphs = []
     positions = [start + width / 2 for start, width in event_timing(events)]
+    groups: list[list[tuple[int, float, int]]] = []
+    group: list[tuple[int, float, int]] = []
+    elapsed = Fraction()
+    previous: Event | None = None
+    for index, event in enumerate(events):
+        beat = elapsed // 1
+        compatible = (
+            event.pitch is not None and event.figure == "eighth"
+            and elapsed + event.beats <= beat + 1
+        )
+        continues = (
+            group and previous is not None and (elapsed - previous.beats) // 1 == beat
+            and (previous.tuplet is None) == (event.tuplet is None)
+            and (previous.tuplet is None or (
+                event.tuplet is not None
+                and previous.tuplet[:2] == event.tuplet[:2]
+                and previous.tuplet[2] != "stop" and event.tuplet[2] != "start"
+            ))
+        )
+        if not compatible or not continues:
+            if len(group) > 1:
+                groups.append(group)
+            group = []
+        if compatible and event.pitch is not None:
+            group.append((index, positions[index], pitch_y(event.pitch)))
+        elapsed += event.beats
+        previous = event
+    if len(group) > 1:
+        groups.append(group)
+
+    beamed_stems: dict[int, tuple[bool, float]] = {}
+    for notes in groups:
+        down = sum(y for _, _, y in notes) / len(notes) < 70
+        direction = 1 if down else -1
+        first_x, first_y = notes[0][1:]
+        last_x, last_y = notes[-1][1:]
+        slope = max(-10, min(10, last_y - first_y))
+        ends = [
+            first_y + direction * 34 + slope * (x - first_x) / (last_x - first_x)
+            for _, x, _ in notes
+        ]
+        adjustment = max(0, max(34 - direction * (end - y) for (_, _, y), end in zip(notes, ends)))
+        ends = [end + direction * adjustment for end in ends]
+        for (index, _, _), end in zip(notes, ends):
+            beamed_stems[index] = (down, end)
+        stem_offset = -6 if down else 6
+        first_stem, last_stem = first_x + stem_offset, last_x + stem_offset
+        thickness = -direction * 5
+        glyphs.append(
+            f'<path class="beam" d="M{first_stem:.1f} {ends[0]:.1f} '
+            f'L{last_stem:.1f} {ends[-1]:.1f} v{thickness} '
+            f'L{first_stem:.1f} {ends[0] + thickness:.1f} Z" fill="currentColor"/>'
+        )
     tuplet_start = None
     for index, event in enumerate(events):
         x = positions[index]
@@ -252,16 +371,20 @@ def score_measure(events: tuple[Event, ...]) -> str:
         fill = 'fill="white"' if event.figure in ("whole", "half") else ""
         stem = ""
         if event.figure != "whole":
-            down = y < 70
+            down, end_y = beamed_stems.get(index, (y < 70, y + 34 if y < 70 else y - 34))
             stem_x = x - 6 if down else x + 6
-            end_y = y + 34 if down else y - 34
-            stem = f'<path d="M{stem_x:.1f} {y}V{end_y}"/>'
-            flags = {"eighth": 1, "16th": 2, "32nd": 3, "64th": 4}.get(event.figure, 0)
+            stem = f'<path class="stem" d="M{stem_x:.1f} {y}V{end_y:.1f}"/>'
+            flags = 0 if index in beamed_stems else {
+                "eighth": 1, "16th": 2, "32nd": 3, "64th": 4,
+            }.get(event.figure, 0)
+            flag_direction = -1 if down else 1
             for flag in range(flags):
-                offset = flag * (5 if down else -5)
+                offset = flag * 5 * flag_direction
                 stem += (
-                    f'<path d="M{stem_x:.1f} {end_y + offset}q12 '
-                    f'{-5 if down else 5} 8 {12 if down else -12}" fill="none"/>'
+                    f'<path class="flag" d="M{stem_x:.1f} {end_y + offset:.1f} '
+                    f'c0 {6 * flag_direction} 12 {8 * flag_direction} 11 {20 * flag_direction} '
+                    f'c4 {-10 * flag_direction} -5 {-15 * flag_direction} '
+                    f'-11 {-20 * flag_direction} Z" stroke="none"/>'
                 )
         dots = "".join(
             f'<circle cx="{x + 10 + dot * 5:.1f}" cy="{y - 2}" r="1.5"/>'
@@ -404,9 +527,20 @@ def render_music() -> None:
             symbols = []
             for event, (position, duration) in zip(events, timing):
                 colour = "blow" if event.tab_value and event.blow else "draw" if event.tab_value else "rest"
+                bend_attributes = ""
+                if event.tab_value and event.bend:
+                    unit = "semitono" if event.bend == 1 else "semitonos"
+                    direction = "soplar" if event.blow else "aspirar"
+                    marks = "'" * event.bend
+                    bend_attributes = (
+                        f' data-bend="{marks}" title="Bending de {event.bend} {unit}"'
+                        f' role="img" aria-label="Agujero {event.hole}, {direction}, '
+                        f'bending de {event.bend} {unit}"'
+                    )
                 symbols.append(
                     f'<span class="{colour}" '
-                    f'style="left: {100 * (position + duration / 2) / STAFF_WIDTH:.6f}%">{event.tab}'
+                    f'style="left: {100 * (position + duration / 2) / STAFF_WIDTH:.6f}%"'
+                    f'{bend_attributes}>{event.tab}'
                     f'</span>'
                 )
             tabs = (
@@ -464,6 +598,7 @@ def render_transport() -> None:
         start, end = st.session_state.practice_loop_bounds
         melody_events = build_loop_melody(MEASURES, start, end)
         player_data = {
+            "songId": SELECTED_SONG,
             "tempo": tempo,
             "startMeasure": start,
             "endMeasure": end,
@@ -611,12 +746,12 @@ def render_header() -> None:
     if screen == "practice":
         start, end = st.session_state.practice_loop_bounds
         st.html(
-            '<header class="practice-header">'
-            f'<h3>{escape(TITLE)}</h3>'
+            '<header class="practice-header" data-song-header>'
             f'<p>Armónica {escape(INSTRUMENT)} · {escape(METER)} · '
             f'Bucle {start}–{end} · Repetición sin límite</p>'
             '</header>'
         )
+        render_song_selector()
         label = "⚙ Ajustes"
         next_screen = "settings"
     else:
@@ -634,6 +769,7 @@ def render_header() -> None:
 
 def render() -> None:
     if not request_compatible_tempo():
+        render_song_selector()
         return
     initialise_state()
     stylesheet = Path(__file__).resolve().parents[1] / "assets" / "practica.css"

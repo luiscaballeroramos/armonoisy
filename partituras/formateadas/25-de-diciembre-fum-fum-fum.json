@@ -1,0 +1,154 @@
+{
+  "version": 3,
+  "title": "25 de Diciembre (Fum, Fum, Fum)",
+  "source": {
+    "file": "playlist-villancicos-harpvard",
+    "rights": "authorized",
+    "review": "needs-review"
+  },
+  "instrument": {
+    "type": "diatonic-harmonica",
+    "key": "C"
+  },
+  "keySignature": {
+    "fifths": 0,
+    "mode": "major"
+  },
+  "timeSignature": "4/4",
+  "tempoBpm": 100,
+  "reviewNotes": [
+    "Transcription imported from user-provided text; compare notes, rhythm, and tablature with the source before marking verified.",
+    "User confirmed authorization to adapt this source arrangement.",
+    "Source listed in user text: http://www.youtube.com/watch?v=Hzm9B1kFB48",
+    "Provisional playback: pitches follow the imported tablature and bends on a standard Richter C harmonica; compare them with the source.",
+    "Imported events were regrouped sequentially into 4/4 without changing their order or durations. A final 1-beat rest is padding, not source evidence.",
+    "Original imported pitches by phrase: 1=D5,Eb5,D5,Bb5,A5,D5; 2=Eb5,Eb5,Bb5,A5,Bb5,A5; 3=A5,Bb5,C5,Bb5,A5,D5.",
+    "Imported phrase 1: source phrase: Inicio y fum fum fum.",
+    "Imported phrase 2: source phrase: Sección de bendings.",
+    "Imported phrase 3: source phrase: Ascenso y resolución final."
+  ],
+  "measures": [
+    {
+      "number": 1,
+      "events": [
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        },
+        {
+          "pitch": "F#4",
+          "duration": "eighth",
+          "tab": "2",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "D4",
+          "duration": "eighth",
+          "tab": "1"
+        },
+        {
+          "pitch": "Bb4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "events": [
+        {
+          "pitch": "F#4",
+          "duration": "eighth",
+          "tab": "2",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "F#4",
+          "duration": "eighth",
+          "tab": "2",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "Bb4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "Bb4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "Bb4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 1
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "events": [
+        {
+          "pitch": "C5",
+          "duration": "quarter",
+          "tab": "+4"
+        },
+        {
+          "pitch": "Bb4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 1
+        },
+        {
+          "pitch": "A4",
+          "duration": "eighth",
+          "tab": "3",
+          "bendSemitones": 2
+        },
+        {
+          "pitch": "D4",
+          "duration": "quarter",
+          "tab": "1"
+        },
+        {
+          "rest": true,
+          "duration": "quarter"
+        }
+      ]
+    }
+  ]
+}
